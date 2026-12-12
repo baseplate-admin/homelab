@@ -1,15 +1,36 @@
+
 services:
   hbbs:
     container_name: hbbs
     image: rustdesk/rustdesk-server:latest
-    command: hbbs
+    command: hbbs -r rustdesk.homelab.zad.bd:21117
     volumes:
       - ./data:/root
-    network_mode: "host"
-
+    networks:
+      - traefik
     depends_on:
       - hbbr
     restart: unless-stopped
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=traefik"
+
+      # NAT detection
+      - "traefik.tcp.routers.hbbs-nat.rule=HostSNI(`*`)"
+      - "traefik.tcp.routers.hbbs-nat.entrypoints=rustdesk-nat"
+      - "traefik.tcp.routers.hbbs-nat.service=hbbs-nat"
+      - "traefik.tcp.services.hbbs-nat.loadbalancer.server.port=21115"
+
+      # ID server TCP
+      - "traefik.tcp.routers.hbbs.rule=HostSNI(`*`)"
+      - "traefik.tcp.routers.hbbs.entrypoints=rustdesk-tcp"
+      - "traefik.tcp.routers.hbbs.service=hbbs"
+      - "traefik.tcp.services.hbbs.loadbalancer.server.port=21116"
+
+      # ID server UDP
+      - "traefik.udp.routers.hbbs-udp.entrypoints=rustdesk-udp"
+      - "traefik.udp.routers.hbbs-udp.service=hbbs-udp"
+      - "traefik.udp.services.hbbs-udp.loadbalancer.server.port=21116"
 
   hbbr:
     container_name: hbbr
@@ -17,5 +38,19 @@ services:
     command: hbbr
     volumes:
       - ./data:/root
-    network_mode: "host"
+    networks:
+      - traefik
     restart: unless-stopped
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=traefik"
+
+      # Relay server
+      - "traefik.tcp.routers.hbbr.rule=HostSNI(`*`)"
+      - "traefik.tcp.routers.hbbr.entrypoints=rustdesk-relay"
+      - "traefik.tcp.routers.hbbr.service=hbbr"
+      - "traefik.tcp.services.hbbr.loadbalancer.server.port=21117"
+
+networks:
+  proxy:
+    external: true
