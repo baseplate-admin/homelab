@@ -7,13 +7,13 @@ services:
     volumes:
       - ./data:/root
     networks:
-      - traefik
+      - proxy
     depends_on:
       - hbbr
     restart: unless-stopped
     labels:
       - "traefik.enable=true"
-      - "traefik.docker.network=traefik"
+      - "traefik.docker.network=proxy"
 
       # NAT detection
       - "traefik.tcp.routers.hbbs-nat.rule=HostSNI(`*`)"
@@ -39,11 +39,11 @@ services:
     volumes:
       - ./data:/root
     networks:
-      - traefik
+      - proxy
     restart: unless-stopped
     labels:
       - "traefik.enable=true"
-      - "traefik.docker.network=traefik"
+      - "traefik.docker.network=proxy"
 
       # Relay server
       - "traefik.tcp.routers.hbbr.rule=HostSNI(`*`)"
